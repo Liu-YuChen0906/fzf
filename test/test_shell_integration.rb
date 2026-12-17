@@ -1217,6 +1217,26 @@ class TestFish < TestBase
       assert lines.any_include?("'/not-a-dir' does not exist")
     end
   end
+
+  def test_ctrl_r_prefix_anchor
+    tmux.prepare
+    tmux.send_keys 'echo prefix-match', :Enter
+    tmux.prepare
+    tmux.send_keys 'true echo non-prefix', :Enter
+    tmux.prepare
+
+    %w[1,3.. 2.. 3..].each do |with_nth|
+      set_var('FZF_CTRL_R_OPTS', "--with-nth=#{with_nth}")
+      tmux.send_keys 'C-r'
+      tmux.until { |lines| assert_operator lines.match_count, :>, 0 }
+      tmux.send_keys '^echo'
+      tmux.until { |lines| assert_equal 1, lines.match_count }
+      tmux.send_keys :Enter
+      tmux.until { |lines| assert_equal 'echo prefix-match', lines[-1] }
+      tmux.send_keys 'C-c'
+      tmux.prepare
+    end
+  end
 end
 
 class TestNushell < TestBase
